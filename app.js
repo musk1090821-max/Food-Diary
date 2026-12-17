@@ -11,7 +11,7 @@ import {
   exportAllData,
   importAllData,
 } from './storage.js';
-import { runNutritionOCR } from './ocr.js';
+import { recognizeFoodWithGemini } from './vision.js';
 
 const MEAL_LABELS = {
   breakfast: { label: '早餐', icon: '🌅' },
@@ -96,33 +96,30 @@ function bindEvents() {
     }
   });
 
-  // OCR Upload
+  // AI 拍照認餐點
   ocrFileInput.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const settings = loadSettings();
     ocrStatus.classList.remove('hidden');
-    ocrStatusText.textContent = '正在載入 OCR 並辨識營養標示...';
-    ocrProgressPct.textContent = '0%';
-    ocrProgressBar.style.width = '0%';
+    ocrStatusText.textContent = 'AI 正在辨識餐點與估算熱量...';
+    ocrProgressPct.textContent = '處理中';
+    ocrProgressBar.style.width = '75%';
 
     try {
-      const result = await runNutritionOCR(file, (pct) => {
-        ocrProgressPct.textContent = `${pct}%`;
-        ocrProgressBar.style.width = `${pct}%`;
-      });
+      const result = await recognizeFoodWithGemini(file, settings.geminiApiKey);
       ocrStatus.classList.add('hidden');
       openFoodModal({
-        title: 'OCR 辨識結果（請確認）',
-        name: '掃描食品',
+        title: 'AI 辨識結果（請確認）',
+        name: result.name,
         kcal: result.kcal,
         protein: result.protein,
         carbs: result.carbs,
         fat: result.fat,
-        rawText: result.rawText,
       });
     } catch (err) {
       ocrStatus.classList.add('hidden');
-      alert(err.message || 'OCR 辨識失敗，請手動輸入。');
+      alert(err.message || 'AI 辨識失敗，請確認 API Key 或網路連線。');
     } finally {
       ocrFileInput.value = '';
     }
@@ -142,6 +139,7 @@ function bindEvents() {
   document.getElementById('btn-settings').addEventListener('click', () => {
     const settings = loadSettings();
     document.getElementById('input-goal-kcal').value = settings.goalKcal;
+    document.getElementById('input-gemini-key').value = settings.geminiApiKey || '';
     modalSettings.classList.remove('hidden');
     modalSettings.classList.add('flex');
   });
@@ -151,7 +149,8 @@ function bindEvents() {
   });
   document.getElementById('btn-save-settings').addEventListener('click', () => {
     const goalKcal = Math.max(500, parseInt(document.getElementById('input-goal-kcal').value, 10) || 1800);
-    saveSettings({ goalKcal });
+    const geminiApiKey = document.getElementById('input-gemini-key').value.trim();
+    saveSettings({ goalKcal, geminiApiKey });
     modalSettings.classList.add('hidden');
     modalSettings.classList.remove('flex');
     renderAll();

@@ -95,7 +95,7 @@
             📋 複製昨日
           </button>
           <label class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 cursor-pointer transition flex items-center gap-1">
-            📷 OCR 標示
+            📷 AI 認餐點
             <input type="file" id="ocr-file-input" accept="image/*" capture="environment" class="hidden" />
           </label>
         </div>
@@ -209,6 +209,10 @@
         <div>
           <label class="block text-xs text-slate-400 mb-1">每日熱量目標 (kcal)</label>
           <input type="number" id="input-goal-kcal" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Gemini API Key（免費額度，僅存於本機）</label>
+          <input type="password" id="input-gemini-key" placeholder="AIza..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs" />
         </div>
         <div class="pt-2 border-t border-slate-700/60 space-y-2">
           <p class="text-xs text-slate-400">所有資料皆儲存在你的手機本機（LocalStorage），可隨時匯出備份。</p>

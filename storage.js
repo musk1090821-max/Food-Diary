@@ -27,9 +27,9 @@ export function getYesterdayStr(dateStr) {
 export function loadSettings() {
   try {
     const raw = localStorage.getItem(KEYS.SETTINGS);
-    return raw ? { goalKcal: 1800, ...JSON.parse(raw) } : { goalKcal: 1800 };
+    return raw ? { goalKcal: 1800, geminiApiKey: '', ...JSON.parse(raw) } : { goalKcal: 1800, geminiApiKey: '' };
   } catch {
-    return { goalKcal: 1800 };
+    return { goalKcal: 1800, geminiApiKey: '' };
   }
 }
 
