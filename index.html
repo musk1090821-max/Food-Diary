@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>輕食記 — 智能熱量與三餐紀錄</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      padding-top: var(--safe-top);
+      padding-bottom: calc(var(--safe-bottom) + 72px);
+      -webkit-tap-highlight-color: transparent;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+    .glass {
+      background: rgba(30, 41, 59, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30">
+  <div id="app" class="max-w-md mx-auto px-4 pt-4 pb-8 space-y-4">
+    <!-- Header -->
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400">🥗</span>
+          輕食記
+        </h1>
+        <p class="text-xs text-slate-400 mt-0.5" id="current-date-label"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="date" id="date-picker" class="bg-slate-800/90 text-slate-200 text-xs rounded-xl px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-emerald-500" />
+        <button id="btn-settings" class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-300 hover:text-white" title="設定與備份">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Daily Calorie Summary Card -->
+    <section class="glass rounded-2xl p-4 space-y-3 shadow-lg">
+      <div class="flex items-end justify-between">
+        <div>
+          <span class="text-xs font-medium text-slate-400">今日已攝取</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="total-kcal" class="text-3xl font-extrabold text-white tabular-nums">0</span>
+            <span class="text-sm text-slate-400">/ <span id="goal-kcal">1800</span> kcal</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-slate-400">剩餘額度</span>
+          <div id="remaining-kcal" class="text-lg font-bold text-emerald-400 tabular-nums">1800 kcal</div>
+        </div>
+      </div>
+      <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+        <div id="kcal-progress" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+        <div class="bg-slate-900/60 rounded-xl py-1.5 px-2">
+          <div class="text-[11px] text-slate-400">蛋白質</div>
+          <div id="total-protein" class="text-sm font-semibold text-sky-400 tabular-nums">0g</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-xl py-1.5 px-2">
+          <div class="text-[11px] text-slate-400">碳水化合物</div>
+          <div id="total-carbs" class="text-sm font-semibold text-amber-400 tabular-nums">0g</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-xl py-1.5 px-2">
+          <div class="text-[11px] text-slate-400">脂肪</div>
+          <div id="total-fat" class="text-sm font-semibold text-rose-400 tabular-nums">0g</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Chain / 一鍵接關聯字 + OCR -->
+    <section class="glass rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-1.5">
+          ⚡ 一鍵接關聯字 &amp; 快速記錄
+        </h2>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-copy-yesterday" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            📋 複製昨日
+          </button>
+          <label class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 cursor-pointer transition flex items-center gap-1">
+            📷 OCR 標示
+            <input type="file" id="ocr-file-input" accept="image/*" capture="environment" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Meal Type Selector -->
+      <div class="grid grid-cols-4 gap-1.5 bg-slate-900/70 p-1 rounded-xl" id="meal-tabs">
+        <button data-meal="breakfast" class="meal-tab py-1.5 text-xs font-medium rounded-lg transition bg-emerald-500 text-slate-950">早餐</button>
+        <button data-meal="lunch" class="meal-tab py-1.5 text-xs font-medium rounded-lg transition text-slate-400 hover:text-white">午餐</button>
+        <button data-meal="dinner" class="meal-tab py-1.5 text-xs font-medium rounded-lg transition text-slate-400 hover:text-white">晚餐</button>
+        <button data-meal="snack" class="meal-tab py-1.5 text-xs font-medium rounded-lg transition text-slate-400 hover:text-white">點心</button>
+      </div>
+
+      <!-- Keyword Input -->
+      <div class="relative">
+        <input
+          type="text"
+          id="food-search"
+          placeholder="輸入關鍵字（如：雞胸、拿鐵、便當、蛋）..."
+          autocomplete="off"
+          class="w-full bg-slate-900/90 text-sm text-white placeholder-slate-500 rounded-xl pl-3.5 pr-20 py-2.5 border border-slate-700 focus:outline-none focus:border-emerald-500"
+        />
+        <button id="btn-custom-add" class="absolute right-1.5 top-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">
+          + 自訂
+        </button>
+      </div>
+
+      <!-- Smart Keyword Suggestions (一鍵接關聯字) -->
+      <div id="suggestions-box" class="space-y-1.5 max-h-56 overflow-y-auto no-scrollbar"></div>
+
+      <!-- OCR Status -->
+      <div id="ocr-status" class="hidden rounded-xl bg-slate-900/90 border border-emerald-500/30 p-3 text-xs space-y-2">
+        <div class="flex items-center justify-between text-emerald-300">
+          <span id="ocr-status-text">正在辨識營養標示...</span>
+          <span id="ocr-progress-pct" class="tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="ocr-progress-bar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Today's Meal Log -->
+    <section class="space-y-3" id="meal-log-container"></section>
+  </div>
+
+  <!-- Custom Food / OCR Result Modal -->
+  <div id="modal-food" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white" id="modal-food-title">新增食物</h3>
+        <button id="btn-close-food-modal" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">食物名稱</label>
+          <input type="text" id="input-food-name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500" placeholder="例如：香草烤雞腿便當" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">熱量 (kcal)</label>
+            <input type="number" id="input-food-kcal" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500" placeholder="0" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">份量倍率</label>
+            <select id="input-food-portion" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
+              <option value="0.5">0.5 份</option>
+              <option value="1" selected>1 份</option>
+              <option value="1.5">1.5 份</option>
+              <option value="2">2 份</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">蛋白質 (g)</label>
+            <input type="number" id="input-food-protein" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white" placeholder="0" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">碳水 (g)</label>
+            <input type="number" id="input-food-carbs" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white" placeholder="0" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">脂肪 (g)</label>
+            <input type="number" id="input-food-fat" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-white" placeholder="0" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 pt-1">
+          <input type="checkbox" id="input-save-to-db" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500" />
+          同時記住到我的常用食物庫（下次可一鍵關聯）
+        </label>
+      </div>
+      <button id="btn-save-food" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+        加入紀錄
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass w-full max-w-md rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">設定與本機備份</h3>
+        <button id="btn-close-settings" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">每日熱量目標 (kcal)</label>
+          <input type="number" id="input-goal-kcal" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div class="pt-2 border-t border-slate-700/60 space-y-2">
+          <p class="text-xs text-slate-400">所有資料皆儲存在你的手機本機（LocalStorage），可隨時匯出備份。</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export-json" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700">
+              ⬇️ 匯出 JSON 備份
+            </button>
+            <label class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 text-center cursor-pointer">
+              ⬆️ 匯入 JSON 還原
+              <input type="file" id="input-import-json" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+      <button id="btn-save-settings" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+        儲存設定
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
