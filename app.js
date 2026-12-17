@@ -118,6 +118,7 @@ function bindEvents() {
         protein: result.protein,
         carbs: result.carbs,
         fat: result.fat,
+        rawText: result.rawText,
       });
     } catch (err) {
       ocrStatus.classList.add('hidden');
@@ -191,7 +192,7 @@ function updateMealTabsUI() {
   });
 }
 
-function openFoodModal({ title = '新增食物', name = '', kcal = '', protein = '', carbs = '', fat = '' }) {
+function openFoodModal({ title = '新增食物', name = '', kcal = '', protein = '', carbs = '', fat = '', rawText = '' }) {
   document.getElementById('modal-food-title').textContent = title;
   document.getElementById('input-food-name').value = name;
   document.getElementById('input-food-kcal').value = kcal;
@@ -199,6 +200,14 @@ function openFoodModal({ title = '新增食物', name = '', kcal = '', protein =
   document.getElementById('input-food-carbs').value = carbs;
   document.getElementById('input-food-fat').value = fat;
   document.getElementById('input-food-portion').value = '1';
+  const rawBox = document.getElementById('ocr-raw-box');
+  const rawEl = document.getElementById('ocr-raw-text');
+  if (rawText) {
+    rawEl.textContent = rawText;
+    rawBox.classList.remove('hidden');
+  } else {
+    rawBox.classList.add('hidden');
+  }
   modalFood.classList.remove('hidden');
   modalFood.classList.add('flex');
 }

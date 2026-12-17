@@ -187,6 +187,10 @@
           <input type="checkbox" id="input-save-to-db" checked class="rounded bg-slate-800 border-slate-600 text-emerald-500" />
           同時記住到我的常用食物庫（下次可一鍵關聯）
         </label>
+        <div id="ocr-raw-box" class="hidden pt-1">
+          <div class="text-[11px] text-slate-400 mb-1">OCR 原始辨識文字：</div>
+          <pre id="ocr-raw-text" class="text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-xl p-2 max-h-24 overflow-y-auto whitespace-pre-wrap"></pre>
+        </div>
       </div>
       <button id="btn-save-food" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
         加入紀錄
